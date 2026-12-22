@@ -5386,7 +5386,7 @@ dependencies = [
  "jni-sys 0.3.1",
  "log",
  "thiserror 1.0.69",
- "walkdir",
+ "walkdir 2.5.1",
  "windows-sys 0.45.0",
 ]
 
@@ -5403,7 +5403,7 @@ dependencies = [
  "log",
  "simd_cesu8",
  "thiserror 2.0.20",
- "walkdir",
+ "walkdir 2.5.1",
  "windows-link 0.2.1",
 ]
 
@@ -5640,9 +5640,9 @@ checksum = "34b357333733e8260735ba5894eb928c02ecc69c78715f01a8019e7fa7f2db4c"
 
 [[package]]
 name = "libc"
-version = "0.2.186"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libdbus-sys"
@@ -6484,7 +6484,7 @@ dependencies = [
  "log",
  "mio",
  "notify-types",
- "walkdir",
+ "walkdir 2.5.1",
  "windows-sys 0.60.2",
 ]
 
@@ -9420,7 +9420,7 @@ dependencies = [
  "url",
  "urlencoding",
  "uuid 1.24.0",
- "walkdir",
+ "walkdir 2.5.1",
  "windows 0.62.2",
  "winres",
  "yenc",
@@ -10149,7 +10149,7 @@ dependencies = [
  "unic-langid",
  "url",
  "uuid 1.24.0",
- "walkdir",
+ "walkdir 3.1.1",
  "windows 0.62.2",
  "windows-sys 0.61.2",
  "winres",
@@ -11887,12 +11887,24 @@ checksum = "317211a0dc0ceedd78fb2ca9a44aed3d7b9b26f81870d485c07122b4350673b7"
 
 [[package]]
 name = "walkdir"
-version = "2.5.0"
+version = "2.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b"
+checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
 dependencies = [
  "same-file",
  "winapi-util",
+]
+
+[[package]]
+name = "walkdir"
+version = "3.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d99cfc326f8bdfc7d9b8db9c2f02873a493eb56853f75a568893b4a9eaa843c2"
+dependencies = [
+ "cc",
+ "libc",
+ "same-file",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
