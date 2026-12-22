@@ -219,6 +219,21 @@ pub fn setup_ui_callbacks(
             });
         }
     });
+    ui.on_downloads_delete({
+        let manager = manager.clone();
+        let weak = ui.as_weak();
+        move |job_id| {
+            let manager = manager.clone();
+            let weak = weak.clone();
+            let job_id = job_id.to_string();
+            tokio::spawn(async move {
+                if let Err(error) = manager.delete(&job_id).await {
+                    set_downloads_error(&weak, error.to_string());
+                }
+                project_active_profile(weak).await;
+            });
+        }
+    });
     ui.on_downloads_reveal({
         let weak = ui.as_weak();
         move |job_id| {
@@ -608,6 +623,32 @@ impl DownloadManager {
             let _ = active.task.await;
         }
         update_state(job_id, DownloadState::Cancelled, None).await
+    }
+
+    /// Removes the job from the list together with the files it created.
+    pub async fn delete(&self, job_id: &str) -> Result<(), DownloadError> {
+        // Read the state before `cancel` rewrites it. Only a completed job owns
+        // the destination file; an unfinished one owns just its part file.
+        let job = load_job(job_id).await?;
+        self.cancel(job_id).await?;
+        let path = if job.state == DownloadState::Completed {
+            job.destination.clone()
+        } else {
+            part_path(&job.destination)
+        };
+        if let Err(error) = tokio::fs::remove_file(path).await
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            return Err(DownloadError::Filesystem);
+        }
+        let _ = self.credentials.delete(&job.credential_ref).await;
+        crate::db::get_conn()
+            .await
+            .map_err(|_| DownloadError::Database)?
+            .execute("DELETE FROM download_jobs WHERE id = ?", (job_id,))
+            .await
+            .map_err(|_| DownloadError::Database)?;
+        Ok(())
     }
 
     async fn start(&self, job: DownloadJob) {

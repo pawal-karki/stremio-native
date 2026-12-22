@@ -1657,7 +1657,7 @@ pub fn setup(
                     }
                     #[cfg(not(target_os = "windows"))]
                     {
-                        let _ = std::process::Command::new("xdg-open").arg(&path).spawn();
+                        let _ = open::that(&path);
                     }
                 }
             });

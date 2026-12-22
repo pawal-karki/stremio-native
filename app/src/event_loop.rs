@@ -10,7 +10,7 @@ use futures::StreamExt;
 use slint::{ComponentHandle, Model, ModelRc};
 use std::sync::Arc;
 use stremio_core::{
-    models::common::Loadable,
+    models::{common::Loadable, ctx::CtxError},
     runtime::{
         Runtime, RuntimeAction, RuntimeEvent,
         msg::{Action, ActionCtx, Event},
@@ -1043,11 +1043,23 @@ pub fn start_event_loop(
     });
 }
 
+fn core_error_message(error: &CtxError) -> String {
+    match error {
+        // The API reports a wrong password as "Wrong passphrase".
+        CtxError::API(error) if error.message.to_ascii_lowercase().contains("passphrase") => {
+            "Incorrect password".to_owned()
+        }
+        CtxError::API(error) => error.message.clone(),
+        CtxError::Env(error) => error.message(),
+        CtxError::Other(error) => error.message(),
+    }
+}
+
 fn handle_core_event(event: Event, ui_weak: &slint::Weak<MainWindow>) {
     if let Event::Error { error, .. } = &event {
         tracing::warn!("core error event received");
         let ui_weak = ui_weak.clone();
-        let message = format!("{error:?}");
+        let message = core_error_message(error);
         let _ = slint::invoke_from_event_loop(move || {
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_error_message(message.into());

@@ -17,9 +17,10 @@ export component StreamRow inherits Rectangle {
     callback play;
     callback context-requested(length, length);
 
-    height: 5.6 * root.unit;
+    height: 9 * root.unit;
     border-radius: Theme.border-radius;
-    background: root.selected || area.has-hover ? Theme.overlay-hover : transparent;
+    // Resting tint separates one source from the next.
+    background: root.selected || area.has-hover ? Theme.overlay-hover : Theme.overlay.with-alpha(0.04);
 
     accessible-role: button;
     accessible-label: root.name + " " + root.description + " " + root.score-details;
@@ -36,16 +37,20 @@ export component StreamRow inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: root.unit;
-        padding-right: root.unit;
-        spacing: root.unit;
+        padding-left: 0.75 * root.unit;
+        padding-right: 0.75 * root.unit;
+        spacing: 0.75 * root.unit;
         alignment: center;
 
+        // A fixed-height child of a HorizontalLayout sits at the top; the
+        // column centers it in the row.
+        VerticalLayout {
+        alignment: center;
         stream-info := Rectangle {
-            width: 7.5 * root.unit;
-            height: 4.2 * root.unit;
+            width: 6.5 * root.unit;
+            height: 5 * root.unit;
             border-radius: 0.35 * root.unit;
-            background: Theme.overlay-color;
+            background: root.has-thumbnail ? Theme.overlay-color : transparent;
             clip: true;
 
             if (root.has-thumbnail) : FallbackImage {
@@ -74,6 +79,7 @@ export component StreamRow inherits Rectangle {
                 opacity: 0.88;
                 font-size: 0.9 * root.unit;
                 font-weight: 600;
+                wrap: word-wrap;
                 overflow: elide;
                 vertical-alignment: center;
                 horizontal-alignment: center;
@@ -92,54 +98,53 @@ export component StreamRow inherits Rectangle {
                 }
             }
         }
+        }
 
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
             spacing: 0.2 * root.unit;
 
+            // Add-on descriptions are several lines (release name, seeders,
+            // size, languages). Keep them all; elide only past the row height.
             Text {
+                min-width: 0px;
+                max-height: root.height - 0.8 * root.unit;
                 text: root.description;
                 color: Theme.text-primary;
                 opacity: 0.88;
-                font-size: 0.95 * root.unit;
+                font-size: 0.85 * root.unit;
                 wrap: word-wrap;
                 overflow: elide;
             }
         }
 
-        if (root.score-label != "") : Rectangle {
-            width: 3.75 * root.unit;
-            height: 1.8 * root.unit;
-            border-radius: self.height / 2;
-            background: root.filtered
-                ? Theme.danger.with-alpha(0.22)
-                : Theme.accent.with-alpha(0.2);
-
-            Text {
-                width: parent.width;
-                height: parent.height;
-                text: root.score-label;
-                color: root.filtered ? Theme.danger : Theme.accent;
-                font-size: 0.78 * root.unit;
-                font-weight: 650;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-
-            TouchArea {
-                mouse-cursor: help;
-                accessible-role: text;
-                accessible-label: root.score-details;
-            }
-        }
-
-        if (root.selected || area.has-hover) : Rectangle {
+        // One fixed slot: play replaces the score, so text never reflows on hover.
+        Rectangle {
             width: 3 * root.unit;
-            height: parent.height;
-            background: transparent;
 
-            play-button := Rectangle {
+            if (root.score-label != "" && !(root.selected || area.has-hover)) : Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: parent.width;
+                height: 1.8 * root.unit;
+                border-radius: self.height / 2;
+                background: root.filtered
+                    ? Theme.danger.with-alpha(0.22)
+                    : Theme.accent.with-alpha(0.2);
+
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: root.score-label;
+                    color: root.filtered ? Theme.danger : Theme.accent;
+                    font-size: 0.78 * root.unit;
+                    font-weight: 650;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            if (root.selected || area.has-hover) : Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 3 * root.unit;
                 height: 3 * root.unit;

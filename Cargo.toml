@@ -10,7 +10,7 @@ members = [
     "server-connector",
     "stream-ranking",
 ]
-exclude = ["vendor/i-slint-renderer-skia", "vendor/i-slint-core"]
+exclude = ["vendor/i-slint-renderer-skia", "vendor/i-slint-core", "vendor/stream-server"]
 
 [workspace.package]
 authors = ["perpetus <perpetus.github@gmail.com>"]
@@ -63,7 +63,7 @@ discord-rich-presence = "1.1.0"
 # (SMTC) and macOS (MediaRemote) backends ignore this feature.
 souvlaki = { version = "0.8.3", default-features = false, features = ["use_zbus"] }
 keepawake = "0.6.0"
-keyring = { version = "3.6.3", default-features = false, features = ["windows-native", "sync-secret-service", "vendored"] }
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native", "apple-native", "sync-secret-service", "vendored"] }
 rodio = { version = "0.22.2", default-features = false, features = ["playback", "mp3"] }
 mlua = { version = "0.12.0", features = ["lua54", "vendored", "serialize"] }
 minidump-writer = "0.13.0"
@@ -81,6 +81,10 @@ i-slint-renderer-skia = { path = "vendor/i-slint-renderer-skia" }
 # only Slint's incremental physics animations survive virtualized scrolling.
 # See vendor/i-slint-core/PATCHES.md.
 i-slint-core = { path = "vendor/i-slint-core" }
+
+# Local copy of the pinned rev, patched to link against Homebrew libtorrent.
+[patch."https://github.com/stremio-native/stream-server.git"]
+server = { path = "vendor/stream-server/server" }
 
 [profile.release]
 opt-level = 3

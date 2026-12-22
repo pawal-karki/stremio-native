@@ -151,6 +151,15 @@ export component BoardPage inherits Rectangle {
                 }
             }
 
+            // Core can reset a catalog to unloaded (profile sync) without
+            // recreating this row, so ask again while it is still loading.
+            // The loader ignores rows that are already being fetched.
+            Timer {
+                interval: 2s;
+                running: section.loading && section.catalog-index >= 0;
+                triggered => { root.catalog-visible(section.catalog-index); }
+            }
+
             MediaCatalogRow {
                 width: parent.width;
                 height: parent.height;

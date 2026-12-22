@@ -14,7 +14,7 @@ use slint::{
     winit_030::{EventResult, WinitWindowAccessor, winit},
 };
 
-use crate::{MainWindow, media_session::MediaSession};
+use crate::{MainWindow, media_session::MediaSession, navigation::Tab};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -92,13 +92,6 @@ impl KeyChord {
         }
     }
 
-    fn ctrl_shift(key: impl Into<String>) -> Self {
-        Self {
-            ctrl: true,
-            shift: true,
-            ..Self::new(key)
-        }
-    }
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -178,7 +171,15 @@ impl HotkeyConfig {
             player(HotkeyAction::OpenStats, KeyChord::new("d")),
             player(HotkeyAction::NextEpisode, KeyChord::shift("n")),
             player(HotkeyAction::TogglePictureInPicture, KeyChord::new("p")),
-            player(HotkeyAction::CaptureFrame, KeyChord::ctrl_shift("s")),
+            player(
+                HotkeyAction::CaptureFrame,
+                KeyChord {
+                    // Command is winit's "super" key on macOS.
+                    ctrl: !cfg!(target_os = "macos"),
+                    meta: cfg!(target_os = "macos"),
+                    ..KeyChord::shift("s")
+                },
+            ),
             player(HotkeyAction::CloseOverlayOrPlayer, KeyChord::new("escape")),
         ];
         bindings.shrink_to_fit();
@@ -263,6 +264,9 @@ impl std::fmt::Display for HotkeyValidationError {
 fn is_reserved(chord: &KeyChord) -> bool {
     (chord.alt && chord.key.eq_ignore_ascii_case("f4"))
         || (chord.meta && chord.key.eq_ignore_ascii_case("q"))
+        || (cfg!(target_os = "macos")
+            && chord.meta
+            && matches!(chord.key.as_str(), "w" | "h" | "f" | ","))
         || (chord.ctrl && chord.alt && chord.key.eq_ignore_ascii_case("delete"))
 }
 
@@ -713,6 +717,14 @@ pub fn install_platform_shortcuts(ui: &MainWindow, media_session: Arc<MediaSessi
                 {
                     return EventResult::PreventDefault;
                 }
+                // Standard Mac commands, which also work while a text field is focused.
+                if cfg!(target_os = "macos")
+                    && event.state == winit::event::ElementState::Pressed
+                    && !event.repeat
+                    && handle_mac_command(&ui, dispatcher.modifiers, &event.logical_key)
+                {
+                    return EventResult::PreventDefault;
+                }
                 // Text fields elsewhere in the shell need their keystrokes, so
                 // an active IME session suppresses dispatch. The player hosts
                 // no text input, so once it is showing an IME session can only
@@ -721,7 +733,18 @@ pub fn install_platform_shortcuts(ui: &MainWindow, media_session: Arc<MediaSessi
                 if dispatcher.ime_editing && !ui.get_show_player() {
                     return EventResult::Propagate;
                 }
-                let Some(chord) = dispatcher.chord(&event.logical_key) else {
+                // Option composes characters on macOS (Option+S is "ß"), so match
+                // the unmodified key.
+                #[cfg(target_os = "macos")]
+                let key = &if dispatcher.modifiers.alt_key() {
+                    use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+                    event.key_without_modifiers()
+                } else {
+                    event.logical_key.clone()
+                };
+                #[cfg(not(target_os = "macos"))]
+                let key = &event.logical_key;
+                let Some(chord) = dispatcher.chord(key) else {
                     return EventResult::Propagate;
                 };
                 let binding = dispatch_config
@@ -829,13 +852,13 @@ fn format_chord(chord: &KeyChord) -> String {
         parts.push("Ctrl".to_owned());
     }
     if chord.alt {
-        parts.push("Alt".to_owned());
+        parts.push(if cfg!(target_os = "macos") { "Option" } else { "Alt" }.to_owned());
     }
     if chord.shift {
         parts.push("Shift".to_owned());
     }
     if chord.meta {
-        parts.push("Meta".to_owned());
+        parts.push(if cfg!(target_os = "macos") { "Cmd" } else { "Meta" }.to_owned());
     }
     parts.push(match chord.key.as_str() {
         "arrow-left" => "Left".to_owned(),
@@ -938,6 +961,28 @@ fn handle_media_key(ui: &MainWindow, event: &winit::event::KeyEvent) -> bool {
         _ => return false,
     }
     ui.invoke_player_activity();
+    true
+}
+
+/// Cmd+W, Cmd+, and Cmd+F. Cmd+Q and Cmd+H come from winit's default app menu.
+fn handle_mac_command(
+    ui: &MainWindow,
+    modifiers: winit::keyboard::ModifiersState,
+    key: &winit::keyboard::Key,
+) -> bool {
+    if modifiers != winit::keyboard::ModifiersState::SUPER {
+        return false;
+    }
+    match normalized_key(key).as_deref() {
+        // Same path as the red close button, so quit-on-close and PiP apply.
+        Some("w") => ui
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::CloseRequested),
+        Some(",") if !ui.get_show_player() => ui.invoke_tab_changed(Tab::Settings.index()),
+        // 6 is the search page, as bound to "0" in app.slint.
+        Some("f") if !ui.get_show_player() => ui.invoke_tab_changed(6),
+        _ => return false,
+    }
     true
 }
 

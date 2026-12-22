@@ -229,6 +229,7 @@ async fn run_app(
         if let Err(error) = &result {
             tracing::error!(%error, "application startup failed after opening the window");
             if let Some(ui) = failure_ui.upgrade() {
+                ui.set_session_restoring(false);
                 ui.set_loading(false);
                 ui.set_error_message(error.to_string().into());
             }
@@ -476,6 +477,20 @@ async fn finish_startup(
         search_history,
         dismissed_events,
     } = startup_storage;
+
+    if let Some(auth) = &profile.auth {
+        ui.set_username(auth.user.email.as_str().into());
+        ui.set_avatar_letter(
+            auth.user
+                .email
+                .chars()
+                .take(1)
+                .collect::<String>()
+                .to_uppercase()
+                .into(),
+        );
+    }
+    ui.set_session_restoring(false);
 
     let (continue_watching_preview, continue_watching_preview_effects) =
         ContinueWatchingPreview::new(&library, &notifications);

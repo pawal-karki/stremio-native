@@ -366,7 +366,7 @@ export component MainWindow inherits Window {
         : root.show-player;
     private property <bool> show-auth-page: root.debug-preview-enabled
         ? root.debug-preview-page == -1
-        : root.username == "";
+        : root.username == "" && !root.session-restoring;
     private property <bool> show-main-shell: root.debug-preview-enabled
         ? (root.debug-preview-page >= 0 && root.debug-preview-page <= 6) || root.debug-preview-page == 9 || root.debug-preview-page == 10
         : root.username != "";
@@ -378,6 +378,8 @@ export component MainWindow inherits Window {
     callback update-theme-color(string, color);
     callback reset-theme-defaults();
     in-out property <string> username: "";
+    // True until the saved session is read, so the login page does not flash.
+    in-out property <bool> session-restoring: true;
     in-out property <string> avatar-letter: "U";
     in-out property <image> avatar-image;
     in-out property <bool> has-avatar-image: false;
@@ -701,6 +703,7 @@ export component MainWindow inherits Window {
     in-out property <string> player-sleep-timer-label: "";
     in-out property <int> player-hdr-mode: 0;
     in-out property <bool> player-hdr-content: false;
+    in-out property <string> player-dolby-label: "";
     in-out property <bool> player-hdr-passthrough-available: false;
     in-out property <bool> player-pip-active: false;
     in-out property <string> player-video-format: "";
@@ -1030,6 +1033,7 @@ export component MainWindow inherits Window {
     callback downloads-pause(string);
     callback downloads-resume(string);
     callback downloads-cancel(string);
+    callback downloads-delete(string);
     callback downloads-play(string);
     callback downloads-reveal(string);
     callback downloads-refresh();
@@ -1224,19 +1228,52 @@ export component MainWindow inherits Window {
             width: 100%;
             height: 100%;
             visible: !root.effective-show-player;
-            background: root.show-auth-page ? Theme.background : Theme.main-gradient;
+            background: Theme.main-gradient;
+
+            // Christmas artwork from web.stremio.com, behind every page.
+            Image {
+                source: @image-url("assets/images/christmas/texture.svg");
+                width: 100%;
+                height: 100%;
+                image-fit: cover;
+            }
+            Image {
+                source: @image-url("assets/images/christmas/scene.svg");
+                width: min(680px, parent.width * 0.34);
+                height: self.width * 420 / 680;
+                x: parent.width - self.width;
+                y: parent.height - self.height;
+            }
+            for position in [0.06, 0.70]: Image {
+                source: @image-url("assets/images/christmas/lights.svg");
+                width: parent.width * 0.19;
+                height: self.width * 116 / 480;
+                x: parent.width * position;
+                y: 0px;
+            }
 
             Rectangle {
                 width: 100%;
                 height: 100%;
 
+        // Startup splash: the logo breathes while the saved session loads.
+        if (root.session-restoring && !root.debug-preview-enabled) : Image {
+            property <float> pulse: (1 - cos(mod(animation-tick(), 1600ms) / 1600ms * 360deg)) / 2;
+            source: @image-url("assets/images/app_logo.png");
+            width: (6 + 0.8 * self.pulse) * root.ui-unit;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            opacity: 0.55 + 0.45 * self.pulse;
+        }
+
         if (root.show-auth-page) : AuthPage {
             width: 100%;
             height: 100%;
             unit: root.ui-unit;
-            error-message: root.debug-preview-enabled && root.debug-preview-page == -1
-                ? (root.debug-preview-state == "auth-error" ? "The email or password is incorrect." : "")
-                : error-message;
+            error-message <=> root.error-message;
+            preview-error: root.debug-preview-enabled && root.debug-preview-page == -1
+                && root.debug-preview-state == "auth-error" ? "The email or password is incorrect." : "";
             loading: root.debug-preview-enabled && root.debug-preview-page == -1
                 ? root.debug-preview-state == "auth-loading"
                 : loading;
@@ -1279,7 +1316,7 @@ export component MainWindow inherits Window {
                         height: Theme.horizontal-nav-bar-size;
                         
                         Image {
-                            source: @image-url("assets/images/stremio-logo.svg");
+                            source: @image-url("assets/images/app_logo.png");
                             width: 2.5 * root.ui-unit;
                             height: 2.5 * root.ui-unit;
                             x: (parent.width - self.width) / 2;
@@ -2186,6 +2223,7 @@ export component MainWindow inherits Window {
                         pause(id) => { root.downloads-pause(id); }
                         resume(id) => { root.downloads-resume(id); }
                         cancel(id) => { root.downloads-cancel(id); }
+                        delete(id) => { root.downloads-delete(id); }
                         play(id) => { root.downloads-play(id); }
                         reveal(id) => { root.downloads-reveal(id); }
                         retry => { root.downloads-refresh(); }
@@ -2409,7 +2447,8 @@ export component MainWindow inherits Window {
             
             item-title: player-title;
             stream-name: player-stream-name;
-            poster-image: player-poster-image;
+            poster-image: root.detail-background.width > 0 ? root.detail-background : player-poster-image;
+            title-logo: root.detail-logo;
             video-frame: player-video-frame;
             has-video-frame: root.debug-preview-enabled && root.debug-preview-page == 8
                 ? root.debug-preview-state != "player-loading"
@@ -2479,6 +2518,7 @@ export component MainWindow inherits Window {
             sleep-timer-label: player-sleep-timer-label;
             hdr-mode: player-hdr-mode;
             hdr-content: player-hdr-content;
+            dolby-label: player-dolby-label;
             hdr-passthrough-available: player-hdr-passthrough-available;
             pip-active: player-pip-active;
             video-format: player-video-format;
@@ -2730,11 +2770,13 @@ export component MainWindow inherits Window {
                         spacing: 0px;
                         GuideSectionTitle { unit: root.ui-unit; text: @tr("SETTINGS_NAV_GENERAL" => "General"); }
                         GuideRow { unit: root.ui-unit; label: @tr("SETTINGS_SHORTCUT_NAVIGATE_MENUS" => "Navigate menus"); keys: "1 – 6"; }
-                        GuideRow { unit: root.ui-unit; label: @tr("SETTINGS_SHORTCUT_GO_TO_SEARCH" => "Go to Search"); keys: "0"; }
-                        GuideRow { unit: root.ui-unit; label: @tr("SETTINGS_SHORTCUT_NAVIGATE_HISTORY" => "Navigate history"); keys: "Backspace / Ctrl + Backspace"; }
+                        GuideRow { unit: root.ui-unit; label: @tr("SETTINGS_SHORTCUT_GO_TO_SEARCH" => "Go to Search"); keys: Platform.os == OperatingSystemType.macos ? "0 / Cmd + F" : "0"; }
+                        GuideRow { unit: root.ui-unit; label: @tr("SETTINGS_SHORTCUT_NAVIGATE_HISTORY" => "Navigate history"); keys: Platform.os == OperatingSystemType.macos ? "Delete / Cmd + Delete" : "Backspace / Ctrl + Backspace"; }
                         GuideRow { unit: root.ui-unit; label: @tr("SETTINGS_SHORTCUT_FULLSCREEN" => "Fullscreen"); keys: "F"; }
-                        GuideRow { unit: root.ui-unit; label: @tr("SETTINGS_SHORTCUT_SHORTCUTS" => "Show shortcuts"); keys: "Ctrl + /"; }
-                        GuideRow { unit: root.ui-unit; label: @tr("GAMEPAD_ACTION_GUIDE" => "Gamepad guide"); keys: "Ctrl + G"; }
+                        GuideRow { unit: root.ui-unit; label: @tr("SETTINGS_SHORTCUT_SHORTCUTS" => "Show shortcuts"); keys: Platform.os == OperatingSystemType.macos ? "Cmd + /" : "Ctrl + /"; }
+                        GuideRow { unit: root.ui-unit; label: @tr("GAMEPAD_ACTION_GUIDE" => "Gamepad guide"); keys: Platform.os == OperatingSystemType.macos ? "Cmd + G" : "Ctrl + G"; }
+                        if Platform.os == OperatingSystemType.macos : GuideRow { unit: root.ui-unit; label: @tr("SETTINGS" => "Settings"); keys: "Cmd + ,"; }
+                        if Platform.os == OperatingSystemType.macos : GuideRow { unit: root.ui-unit; label: @tr("Close window"); keys: "Cmd + W"; }
                     }
 
                     VerticalLayout {
@@ -2897,7 +2939,9 @@ export component MainWindow inherits Window {
                 spacing: root.ui-unit;
 
                 Text {
-                    text: @tr("Stremio v{} is ready to install", root.update-dialog-version);
+                    text: Platform.os == OperatingSystemType.macos
+                        ? @tr("Stremio v{} is available", root.update-dialog-version)
+                        : @tr("Stremio v{} is ready to install", root.update-dialog-version);
                     color: Theme.text-primary;
                     font-size: 1.15 * root.ui-unit;
                     font-weight: 700;

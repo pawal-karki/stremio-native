@@ -15,7 +15,7 @@ component BrandHeader inherits Rectangle {
         y: 0px;
         width: 17.18 * root.unit;
         height: 5 * root.unit;
-        source: @image-url("../assets/images/logo.png");
+        source: @image-url("../assets/images/app_logo.png");
         image-fit: contain;
         opacity: 0.9;
     }
@@ -264,6 +264,7 @@ export component AuthPage inherits Rectangle {
     width: 1280px;
     height: 720px;
     in-out property <string> error-message: "";
+    in property <string> preview-error: "";
     in property <bool> loading: false;
     in property <IconData> mail-icon;
     in property <IconData> lock-icon;
@@ -295,16 +296,8 @@ export component AuthPage inherits Rectangle {
     in property <length> unit: Theme.root-font-size;
     property <length> compact-height: root.register-mode ? 74 * root.unit : 60 * root.unit;
 
-    background: Theme.background;
-
-    Image {
-        width: parent.width;
-        height: parent.height;
-        // Pre-rasterized from intro-background.svg so FemtoVG never evaluates
-        // the 6rem Gaussian blur during hover, input, or layout frames.
-        source: @image-url("../assets/images/intro-background.png");
-        image-fit: cover;
-    }
+    // The app shell draws the theme gradient and artwork behind this page.
+    background: transparent;
 
     auth-scroll := Flickable {
         width: parent.width;
@@ -346,7 +339,7 @@ export component AuthPage inherits Rectangle {
                         privacy-accepted <=> root.privacy-accepted;
                         marketing-accepted <=> root.marketing-accepted;
                         register-mode: root.register-mode;
-                        error-message: root.error-message;
+                        error-message: root.preview-error != "" ? root.preview-error : root.error-message;
                         loading: root.loading;
                         edited => { root.error-message = ""; }
                         forgot-password => {
@@ -414,7 +407,7 @@ export component AuthPage inherits Rectangle {
                 privacy-accepted <=> root.privacy-accepted;
                 marketing-accepted <=> root.marketing-accepted;
                 register-mode: root.register-mode;
-                error-message: root.error-message;
+                error-message: root.preview-error != "" ? root.preview-error : root.error-message;
                 loading: root.loading;
                 edited => { root.error-message = ""; }
                 forgot-password => {

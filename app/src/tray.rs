@@ -38,6 +38,8 @@ pub(crate) struct TrayActions {
 
 pub fn setup(ui: &MainWindow, navigation: &NavigationController) -> anyhow::Result<Tray> {
     install_close_handler(ui);
+    #[cfg(target_os = "macos")]
+    macos::install_app_hooks(ui);
     let tray = platform::create(TrayActions::new(ui, navigation))?;
     tracing::info!("system tray initialized");
     Ok(Tray(tray))
@@ -169,4 +171,93 @@ pub(crate) fn show_window(ui: &MainWindow) {
         window.set_minimized(false);
         window.focus_window();
     });
+}
+
+/// Dock-icon reopen and app-level quit. winit 0.30 owns the `NSApplication`
+/// delegate and implements neither method, so add them to its class at runtime.
+#[cfg(target_os = "macos")]
+mod macos {
+    use std::{
+        ffi::{CStr, c_char, c_void},
+        sync::OnceLock,
+    };
+
+    use slint::{ComponentHandle, Weak};
+
+    use crate::MainWindow;
+
+    #[link(name = "objc")]
+    unsafe extern "C" {
+        fn objc_getClass(name: *const c_char) -> *mut c_void;
+        fn sel_registerName(name: *const c_char) -> *const c_void;
+        fn class_addMethod(
+            class: *mut c_void,
+            selector: *const c_void,
+            implementation: *const c_void,
+            types: *const c_char,
+        ) -> bool;
+    }
+
+    static MAIN_WINDOW: OnceLock<Weak<MainWindow>> = OnceLock::new();
+
+    extern "C" fn should_handle_reopen(
+        _this: *mut c_void,
+        _cmd: *const c_void,
+        _app: *mut c_void,
+        _has_visible_windows: bool,
+    ) -> bool {
+        if let Some(ui) = MAIN_WINDOW.get() {
+            super::queue_show_window(ui.clone());
+        }
+        true
+    }
+
+    /// Cmd+Q and Dock > Quit send `terminate:`, which exits the process without
+    /// returning from the event loop, skipping `AppSession::shutdown`. Cancel
+    /// it and leave through the event loop instead.
+    // ponytail: this also cancels a pending logout/restart (the app still quits);
+    // use NSTerminateLater + replyToApplicationShouldTerminate if that matters.
+    extern "C" fn should_terminate(
+        _this: *mut c_void,
+        _cmd: *const c_void,
+        _app: *mut c_void,
+    ) -> usize {
+        tracing::info!("application quit requested by macOS");
+        if let Err(error) = slint::quit_event_loop() {
+            tracing::warn!(%error, "failed to request UI event-loop shutdown");
+            return 1; // NSTerminateNow
+        }
+        0 // NSTerminateCancel
+    }
+
+    pub(super) fn install_app_hooks(ui: &MainWindow) {
+        let _ = MAIN_WINDOW.set(ui.as_weak());
+        let add = |selector: &CStr, implementation: *const c_void, types: &CStr| {
+            // SAFETY: all strings are NUL-terminated, and each implementation's
+            // signature matches its selector and type encoding.
+            let added = unsafe {
+                let class = objc_getClass(c"WinitApplicationDelegate".as_ptr());
+                !class.is_null()
+                    && class_addMethod(
+                        class,
+                        sel_registerName(selector.as_ptr()),
+                        implementation,
+                        types.as_ptr(),
+                    )
+            };
+            if !added {
+                tracing::warn!(?selector, "could not add a macOS application delegate method");
+            }
+        };
+        add(
+            c"applicationShouldHandleReopen:hasVisibleWindows:",
+            should_handle_reopen as *const c_void,
+            c"B@:@B",
+        );
+        add(
+            c"applicationShouldTerminate:",
+            should_terminate as *const c_void,
+            c"Q@:@",
+        );
+    }
 }

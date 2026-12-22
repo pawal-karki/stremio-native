@@ -544,30 +544,36 @@ export component DetailsPage inherits Rectangle {
                     }
                 }
 
-                if (root.is-series) : PillButton {
-                    width: 15 * root.unit;
-                    unit: root.unit;
-                    label: @tr("SIDEBAR_SHOW_STREAMS" => "Show streams");
-                    clicked => {
-                        root.manual-episode-selected(root.manual-season, root.manual-episode);
-                        root.in-stream-view = true;
+                if (root.is-series) : HorizontalLayout {
+                    alignment: center;
+                    PillButton {
+                        width: 15 * root.unit;
+                        unit: root.unit;
+                        label: @tr("SIDEBAR_SHOW_STREAMS" => "Show streams");
+                        clicked => {
+                            root.manual-episode-selected(root.manual-season, root.manual-episode);
+                            root.in-stream-view = true;
+                        }
                     }
                 }
 
                 EmptyState {
-                    height: 16 * root.unit;
+                    height: 21 * root.unit;
                     unit: root.unit;
                     icon-source: @image-url("../assets/images/icons/addons-outline.svg");
                     title: @tr("NO_STREAM" => "No streams were found");
                     message: @tr("INSTALL_MORE_ADDONS" => "For more streams, please install more addons");
                 }
 
-                PillButton {
-                    width: 16 * root.unit;
-                    unit: root.unit;
-                    label: @tr("ADDON_CATALOGUE_MORE" => "Install more addons");
-                    outlined: true;
-                    clicked => { root.open-addons(); }
+                HorizontalLayout {
+                    alignment: center;
+                    PillButton {
+                        width: 16 * root.unit;
+                        unit: root.unit;
+                        label: @tr("ADDON_CATALOGUE_MORE" => "Install more addons");
+                        outlined: true;
+                        clicked => { root.open-addons(); }
+                    }
                 }
             }
 
@@ -582,7 +588,7 @@ export component DetailsPage inherits Rectangle {
                     width: parent.width;
                     // The additional 0.1rem preserves the web row gap while
                     // allowing ListView to virtualize off-screen streams.
-                    height: self.matches-provider ? 5.8 * root.unit : 0px;
+                    height: self.matches-provider ? 9.2 * root.unit : 0px;
                     clip: true;
                     background: transparent;
 
@@ -591,7 +597,7 @@ export component DetailsPage inherits Rectangle {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
-                        height: 5.6 * root.unit;
+                        height: 9 * root.unit;
                         unit: root.unit;
                         name: stream.name;
                         description: stream.description;

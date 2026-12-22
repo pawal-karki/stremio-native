@@ -489,6 +489,7 @@ fn open_player(
         .unwrap_or(title);
     ui.set_player_title(title.into());
     ui.set_player_stream_name(stream_name.into());
+    ui.set_player_dolby_label("".into());
     ui.set_player_error("".into());
     ui.set_player_loading(true);
     ui.set_player_buffering(false);

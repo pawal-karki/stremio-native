@@ -251,6 +251,8 @@ pub struct PlaybackState {
     pub ab_loop_b: Option<f64>,
     pub hdr_mode: HdrMode,
     pub hdr_content: bool,
+    pub dolby_vision: bool,
+    pub dolby_atmos: bool,
     pub hdr_passthrough_available: bool,
     pub spatial_audio_requested: SpatialAudioMode,
     pub spatial_audio_applied: SpatialAudioMode,
@@ -289,6 +291,8 @@ impl Default for PlaybackState {
             ab_loop_b: None,
             hdr_mode: HdrMode::Auto,
             hdr_content: false,
+            dolby_vision: false,
+            dolby_atmos: false,
             hdr_passthrough_available: true,
             spatial_audio_requested: SpatialAudioMode::Disabled,
             spatial_audio_applied: SpatialAudioMode::Disabled,
@@ -376,11 +380,9 @@ pub enum PlaybackCommand {
     SetSecondarySubtitleTrack(Option<String>),
     SetAudioLanguage(String),
     SetSubtitleLanguage(String),
-    AddSubtitle {
-        url: String,
-        title: Option<String>,
-        language: Option<String>,
-    },
+    /// `(url, title, language)` per track. One command for the whole list: add-ons
+    /// return hundreds, which would overflow the 128-slot command queue.
+    AddSubtitles(Vec<(String, Option<String>, Option<String>)>),
     SetSubtitleDelay(i64),
     SetSubtitleScale(f64),
     SetSubtitlePosition(f64),
@@ -1184,6 +1186,8 @@ fn observe_properties(client: &MpvClient) -> Result<(), MpvError> {
         (21, "chapter-list", FORMAT_NODE),
         (22, "video-params/primaries", FORMAT_STRING),
         (23, "video-params/gamma", FORMAT_STRING),
+        (24, "current-tracks/video/dolby-vision-profile", FORMAT_INT64),
+        (25, "current-tracks/audio/codec-profile", FORMAT_STRING),
     ];
     for (id, name, format) in properties {
         client.observe(id, name, format)?;
@@ -1359,17 +1363,19 @@ fn handle_command(
         }
         PlaybackCommand::SetAudioLanguage(language) => client.set_string("alang", &language),
         PlaybackCommand::SetSubtitleLanguage(language) => client.set_string("slang", &language),
-        PlaybackCommand::AddSubtitle {
-            url,
-            title,
-            language,
-        } => {
-            let title = title.unwrap_or_default();
-            let language = language.unwrap_or_default();
-            client.command_async(
-                ADD_SUBTITLE_COMMAND_REPLY_ID,
-                &["sub-add", &url, "auto", &title, &language],
-            )
+        PlaybackCommand::AddSubtitles(subtitles) => {
+            subtitles.into_iter().try_for_each(|(url, title, language)| {
+                client.command_async(
+                    ADD_SUBTITLE_COMMAND_REPLY_ID,
+                    &[
+                        "sub-add",
+                        &url,
+                        "auto",
+                        &title.unwrap_or_default(),
+                        &language.unwrap_or_default(),
+                    ],
+                )
+            })
         }
         PlaybackCommand::SetSubtitleDelay(milliseconds) => {
             client.set_double("sub-delay", milliseconds as f64 / 1_000.0)
@@ -1766,6 +1772,13 @@ fn update_property(event: &MpvEvent, state: &mut PlaybackState) -> PropertyUpdat
             state.video_transfer = property_string(property);
             update_hdr_content(state);
             return PropertyUpdate::Hdr;
+        }
+        "current-tracks/video/dolby-vision-profile" => {
+            state.dolby_vision = property_int64(property).is_some()
+        }
+        "current-tracks/audio/codec-profile" => {
+            state.dolby_atmos =
+                property_string(property).is_some_and(|profile| profile.contains("Atmos"))
         }
         "track-list" => {
             if let Some(node) = property_node(property) {

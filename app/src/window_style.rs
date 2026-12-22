@@ -6,7 +6,16 @@ pub fn apply(window: &winit::window::Window) -> bool {
     apply_windows_caption(window)
 }
 
-#[cfg(not(target_os = "windows"))]
+/// Slint creates transparent winit windows, which on macOS leaves the title bar
+/// see-through. Make it opaque, and dark to match the app.
+#[cfg(target_os = "macos")]
+pub fn apply(window: &slint::winit_030::winit::window::Window) -> bool {
+    window.set_transparent(false);
+    window.set_theme(Some(slint::winit_030::winit::window::Theme::Dark));
+    true
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub fn apply(_window: &slint::winit_030::winit::window::Window) -> bool {
     true
 }

@@ -80,9 +80,9 @@ component SettingsSection inherits VerticalLayout {
     in property <length> unit: 16px;
     in property <string> title;
 
-    width: 50 * root.unit;
-    padding-top: 3 * root.unit;
-    padding-bottom: 3 * root.unit;
+    width: 44 * root.unit;
+    padding-top: 2 * root.unit;
+    padding-bottom: 2 * root.unit;
     spacing: 0px;
     alignment: start;
 
@@ -378,27 +378,6 @@ export component SettingsPage inherits Rectangle {
     in-out property <int> active-category: 0;
     background: transparent;
 
-    private property <length> profiles-pos: profiles-sec.y;
-    private property <length> integrations-pos: integrations-sec.y;
-    private property <length> interface-pos: interface-sec.y;
-    private property <length> player-pos: player-sec.y;
-    private property <length> streaming-pos: streaming-sec.y;
-    private property <length> operations-pos: operations-sec.y;
-    private property <length> shortcuts-pos: shortcuts-sec.y;
-
-    function update-active-category(offset: length) {
-        if (root.profiles-pos == 0px) {
-            return;
-        }
-        root.active-category = (offset < root.profiles-pos - 10px) ? 0 :
-            ((offset < root.integrations-pos - 10px) ? 1 :
-            ((offset < root.interface-pos - 10px) ? 2 :
-            ((offset < root.player-pos - 10px) ? 3 :
-            ((offset < root.streaming-pos - 10px) ? 4 :
-            ((offset < root.operations-pos - 10px) ? 5 :
-            ((offset < root.shortcuts-pos - 10px) ? 6 : 7))))));
-    }
-
     HorizontalLayout {
         spacing: 0px;
 
@@ -411,13 +390,15 @@ export component SettingsPage inherits Rectangle {
             spacing: 0.5 * root.unit;
 
             MenuButton { unit: root.unit; label: @tr("SETTINGS_NAV_GENERAL" => "General"); selected: root.active-category == 0; clicked => { scroll.viewport-y = 0px; root.active-category = 0; } }
-            MenuButton { unit: root.unit; label: @tr("PROFILES_TITLE" => "Account & Profiles"); selected: root.active-category == 1; clicked => { scroll.viewport-y = -profiles-sec.y; root.active-category = 1; } }
-            MenuButton { unit: root.unit; label: @tr("INTEGRATIONS_TITLE" => "Integrations & Addons"); selected: root.active-category == 2; clicked => { scroll.viewport-y = -integrations-sec.y; root.active-category = 2; } }
-            MenuButton { unit: root.unit; label: @tr("INTERFACE" => "Interface"); selected: root.active-category == 3; clicked => { scroll.viewport-y = -interface-sec.y; root.active-category = 3; } }
-            MenuButton { unit: root.unit; label: @tr("SETTINGS_NAV_PLAYER" => "Player"); selected: root.active-category == 4; clicked => { scroll.viewport-y = -player-sec.y; root.active-category = 4; } }
-            MenuButton { unit: root.unit; label: @tr("SETTINGS_NAV_STREAMING" => "Streaming"); selected: root.active-category == 5; clicked => { scroll.viewport-y = -streaming-sec.y; root.active-category = 5; } }
-            MenuButton { unit: root.unit; label: @tr("OPERATIONS_TITLE" => "Backup & Diagnostics"); selected: root.active-category == 6; clicked => { scroll.viewport-y = -operations-sec.y; root.active-category = 6; } }
-            MenuButton { unit: root.unit; label: @tr("SETTINGS_NAV_SHORTCUTS" => "Shortcuts"); selected: root.active-category == 7; clicked => { scroll.viewport-y = -shortcuts-sec.y; root.active-category = 7; } }
+            MenuButton { unit: root.unit; label: @tr("PROFILES_TITLE" => "Account & Profiles"); selected: root.active-category == 1; clicked => { scroll.viewport-y = 0px; root.active-category = 1; } }
+            MenuButton { unit: root.unit; label: @tr("INTEGRATIONS_TITLE" => "Integrations & Addons"); selected: root.active-category == 2; clicked => { scroll.viewport-y = 0px; root.active-category = 2; } }
+            MenuButton { unit: root.unit; label: @tr("INTERFACE" => "Interface"); selected: root.active-category == 3; clicked => { scroll.viewport-y = 0px; root.active-category = 3; } }
+            MenuButton { unit: root.unit; label: @tr("SETTINGS_NAV_PLAYER" => "Player"); selected: root.active-category == 4; clicked => { scroll.viewport-y = 0px; root.active-category = 4; } }
+            MenuButton { unit: root.unit; label: @tr("Subtitles"); selected: root.active-category == 8; clicked => { scroll.viewport-y = 0px; root.active-category = 8; } }
+            MenuButton { unit: root.unit; label: @tr("Audio"); selected: root.active-category == 9; clicked => { scroll.viewport-y = 0px; root.active-category = 9; } }
+            MenuButton { unit: root.unit; label: @tr("SETTINGS_NAV_STREAMING" => "Streaming"); selected: root.active-category == 5; clicked => { scroll.viewport-y = 0px; root.active-category = 5; } }
+            MenuButton { unit: root.unit; label: @tr("OPERATIONS_TITLE" => "Backup & Diagnostics"); selected: root.active-category == 6; clicked => { scroll.viewport-y = 0px; root.active-category = 6; } }
+            MenuButton { unit: root.unit; label: @tr("SETTINGS_NAV_SHORTCUTS" => "Shortcuts"); selected: root.active-category == 7; clicked => { scroll.viewport-y = 0px; root.active-category = 7; } }
             Rectangle { vertical-stretch: 1; }
             VerticalLayout {
                 spacing: 0.5 * root.unit;
@@ -458,17 +439,15 @@ export component SettingsPage inherits Rectangle {
 
         scroll := ScrollView {
             horizontal-stretch: 1;
-            scrolled => {
-                root.update-active-category(-self.viewport-y);
-            }
 
             VerticalLayout {
-                padding-left: 3 * root.unit;
+                // Center the 44rem column beside the menu.
+                padding-left: max(3 * root.unit, (scroll.visible-width - 44 * root.unit) / 2);
                 padding-right: 3 * root.unit;
                 spacing: 0px;
                 alignment: start;
 
-                general-sec := SettingsSection {
+                if (root.active-category == 0) : SettingsSection {
                     unit: root.unit;
                     title: @tr("SETTINGS_NAV_GENERAL" => "General");
 
@@ -662,7 +641,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                profiles-sec := SettingsSection {
+                if (root.active-category == 1) : SettingsSection {
                     unit: root.unit;
                     title: @tr("PROFILES_TITLE" => "Account & Profiles");
                     ProfileManager {
@@ -676,7 +655,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                integrations-sec := SettingsSection {
+                if (root.active-category == 2) : SettingsSection {
                     unit: root.unit;
                     title: @tr("INTEGRATIONS_TITLE" => "Integrations & Addons");
                     IntegrationsManager {
@@ -690,7 +669,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                interface-sec := SettingsSection {
+                if (root.active-category == 3) : SettingsSection {
                     unit: root.unit;
                     title: @tr("INTERFACE" => "Interface");
                     SettingsOption {
@@ -745,9 +724,9 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                player-sec := SettingsSection {
+                if (root.active-category == 8) : SettingsSection {
                     unit: root.unit;
-                    title: @tr("SETTINGS_NAV_PLAYER" => "Player");
+                    title: @tr("Subtitles");
 
                     // Subtitles Settings
                     SettingsOption {
@@ -877,6 +856,21 @@ export component SettingsPage inherits Rectangle {
                             }
                         }
                     }
+                    SettingsOption {
+                        unit: root.unit;
+                        label: @tr("SETTINGS_ASS_SUBTITLES_STYLING" => "Style ASS subtitles");
+                        ToggleSwitch {
+                            unit: root.unit;
+                            checked: root.ass-subtitles-styling;
+                            toggled => { root.change-ass-subtitles-styling(self.checked); }
+                        }
+                    }
+                }
+
+                if (root.active-category == 9) : SettingsSection {
+                    unit: root.unit;
+                    title: @tr("Audio");
+
                     SettingsOption {
                         unit: root.unit;
                         label: @tr("SETTINGS_DEFAULT_AUDIO_TRACK" => "Default Audio Track");
@@ -1312,6 +1306,11 @@ export component SettingsPage inherits Rectangle {
                             clicked => { root.recenter-omniphony-head(); }
                         }
                     }
+                }
+
+                if (root.active-category == 4) : SettingsSection {
+                    unit: root.unit;
+                    title: @tr("SETTINGS_NAV_PLAYER" => "Player");
 
                     // Advanced Settings
                     SettingsOption {
@@ -1386,7 +1385,9 @@ export component SettingsPage inherits Rectangle {
                             unit: root.unit;
                             field-width: 16 * root.unit;
                             value: root.external-player != "" ? root.external-player : "Disabled";
-                            options: ["Disabled", "VLC", "MPV", "MPC-HC", "IINA", "Just Player", "MX Player"];
+                            options: Platform.os == OperatingSystemType.macos
+                                ? ["Disabled", "VLC", "MPV", "IINA"]
+                                : ["Disabled", "VLC", "MPV", "MPC-HC", "IINA", "Just Player", "MX Player"];
                             open: root.external-player-open;
                             toggle => { root.external-player-open = !root.external-player-open; }
                             selected(value) => {
@@ -1400,15 +1401,6 @@ export component SettingsPage inherits Rectangle {
                         unit: root.unit;
                         label: @tr("SETTINGS_PAUSE_MINIMIZED" => "Pause playback when minimized");
                         ToggleSwitch { unit: root.unit; checked: root.pause-on-minimize; toggled => { root.change-pause-on-minimize(self.checked); } }
-                    }
-                    SettingsOption {
-                        unit: root.unit;
-                        label: @tr("SETTINGS_ASS_SUBTITLES_STYLING" => "Style ASS subtitles");
-                        ToggleSwitch {
-                            unit: root.unit;
-                            checked: root.ass-subtitles-styling;
-                            toggled => { root.change-ass-subtitles-styling(self.checked); }
-                        }
                     }
                     SettingsOption {
                         unit: root.unit;
@@ -1468,7 +1460,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                streaming-sec := SettingsSection {
+                if (root.active-category == 5) : SettingsSection {
                     unit: root.unit;
                     title: @tr("SETTINGS_NAV_STREAMING" => "Streaming");
                     SettingsOption {
@@ -1521,7 +1513,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                operations-sec := SettingsSection {
+                if (root.active-category == 6) : SettingsSection {
                     unit: root.unit;
                     title: @tr("OPERATIONS_TITLE" => "Backup & Diagnostics");
                     OperationsManager {
@@ -1549,7 +1541,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                shortcuts-sec := SettingsSection {
+                if (root.active-category == 7) : SettingsSection {
                     unit: root.unit;
                     title: @tr("SETTINGS_NAV_SHORTCUTS" => "Shortcuts");
                     if (root.hotkey-items.length > 0) : HotkeyEditor {

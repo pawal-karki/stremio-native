@@ -26,10 +26,10 @@ component PlayerIconButton inherits IconAction {
     in property <bool> disabled: false;
     in property <string> tooltip: "";
 
-    width: 64px;
-    height: 64px;
+    width: 52px;
+    height: 52px;
     unit: 16px;
-    icon-size: 35px;
+    icon-size: 26px;
     border-radius: Theme.border-radius;
     enabled: !root.disabled;
     label: root.tooltip;
@@ -246,6 +246,7 @@ export component PlayerPage inherits Rectangle {
     in property <string> stream-name: "";
     in property <string> info-hash: "";
     in property <image> poster-image;
+    in property <image> title-logo;
     in property <image> video-frame;
     in property <bool> has-video-frame: false;
     in property <bool> loading: false;
@@ -329,6 +330,7 @@ export component PlayerPage inherits Rectangle {
     in-out property <string> sleep-timer-label: "";
     in-out property <int> hdr-mode: 0;
     in property <bool> hdr-content: false;
+    in property <string> dolby-label: "";
     in property <bool> hdr-passthrough-available: false;
     in-out property <bool> pip-active: false;
     in property <[bool]> shader-preset-available: [true, false, false, false, false, false, false, false];
@@ -628,7 +630,7 @@ export component PlayerPage inherits Rectangle {
             width: 100%;
             height: 100%;
             image-fit: cover;
-            opacity: 0.35;
+            opacity: 0.7;
         }
     }
 
@@ -793,7 +795,8 @@ export component PlayerPage inherits Rectangle {
 
 
 
-    // Match the web player: buffering is a transparent, pulsing Stremio mark.
+    // Match the web player: buffering is a transparent, pulsing title logo
+    // (the Stremio mark when the title has none).
     // The foreground fill follows torrent/cache progress while the faded mark
     // remains visible behind it. Video is never covered by an opaque scrim.
     if (!has-video-frame) : Rectangle {
@@ -817,7 +820,7 @@ export component PlayerPage inherits Rectangle {
             Image {
                 width: 100%;
                 height: 100%;
-                source: @image-url("../assets/images/stremio_symbol.png");
+                source: root.title-logo.width > 0 ? root.title-logo : @image-url("../assets/images/stremio_symbol.png");
                 image-fit: contain;
                 opacity: 0.2;
             }
@@ -831,7 +834,7 @@ export component PlayerPage inherits Rectangle {
                 Image {
                     width: buffer-mark.width;
                     height: buffer-mark.height;
-                    source: @image-url("../assets/images/stremio_symbol.png");
+                    source: root.title-logo.width > 0 ? root.title-logo : @image-url("../assets/images/stremio_symbol.png");
                     image-fit: contain;
                 }
             }
@@ -853,7 +856,7 @@ export component PlayerPage inherits Rectangle {
             y: 16px;
             width: 56px;
             height: 56px;
-            icon-size: 32px;
+            icon-size: 24px;
             icon-source: @image-url("../assets/images/icons/chevron-back.svg");
             tooltip: @tr("BACK" => "Back") + " (Escape)";
             clicked => { close(); }
@@ -870,10 +873,18 @@ export component PlayerPage inherits Rectangle {
             Text {
                 text: item-title;
                 color: Theme.text-primary;
-                font-size: 19px;
+                font-size: 17px;
                 font-weight: 500;
                 vertical-alignment: center;
                 overflow: elide;
+            }
+
+            if (hdr-content || dolby-label != "") : Text {
+                text: (hdr-content ? "HDR  " : "") + dolby-label;
+                color: Theme.text-muted;
+                font-size: 12px;
+                font-weight: 700;
+                vertical-alignment: center;
             }
 
             if (active-shader-preset > 0) : Rectangle {
@@ -903,7 +914,7 @@ export component PlayerPage inherits Rectangle {
             y: 16px;
             width: 56px;
             height: 56px;
-            icon-size: 32px;
+            icon-size: 24px;
             icon-source: @image-url("../assets/images/icons/maximize.svg");
             tooltip: @tr("CTX_FULLSCREEN" => "Fullscreen") + " (F)";
             clicked => { toggle-fullscreen(); }
@@ -1143,40 +1154,44 @@ export component PlayerPage inherits Rectangle {
     }
 
     if (show-skip-button) : Rectangle {
-        x: parent.width - self.width - 48px;
-        y: parent.height - self.height - (controls-visible ? 230px : 120px);
-        width: 170px;
-        height: 48px;
-        background: touch-area.has-hover ? Theme.card-background.with-alpha(0.95) : Theme.modal-background.with-alpha(0.85);
+        x: parent.width - self.width - 32px;
+        y: parent.height - self.height - (controls-visible ? 168px : 48px);
+        width: skip-content.preferred-width;
+        height: 40px;
+        background: touch-area.has-hover ? Theme.accent-hover : Theme.accent;
         border-radius: self.height / 2;
-        border-width: 1px;
-        border-color: Theme.divider;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: Theme.background-dark-40;
         z: 160;
 
         animate y { duration: Theme.motion-panel; easing: ease-out; }
         animate background { duration: Theme.motion-fast; }
 
         touch-area := TouchArea {
+            mouse-cursor: pointer;
             clicked => { root.skip-segment(); }
         }
 
-        HorizontalLayout {
+        skip-content := HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 16px;
+            spacing: 6px;
             alignment: center;
-            spacing: 8px;
-
-            Image {
-                source: @image-url("../assets/images/icons/chevron-forward.svg");
-                width: 18px;
-                height: 18px;
-                colorize: Theme.text-primary;
-            }
 
             Text {
                 text: root.skip-button-label;
-                color: Theme.text-primary;
+                color: Theme.secondary-foreground;
                 font-size: 14px;
-                font-weight: 600;
+                font-weight: 700;
                 vertical-alignment: center;
+            }
+
+            Image {
+                y: (parent.height - self.height) / 2;
+                source: @image-url("../assets/images/icons/chevron-forward.svg");
+                width: 16px;
+                height: 16px;
+                colorize: Theme.secondary-foreground;
             }
         }
     }
@@ -1198,7 +1213,7 @@ export component PlayerPage inherits Rectangle {
             height: 40px;
             text: elapsed-time-str;
             color: Theme.primary-foreground;
-            font-size: 17px;
+            font-size: 14px;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -1215,9 +1230,9 @@ export component PlayerPage inherits Rectangle {
             value: progress;
             buffered: buffered-percent / 100;
             track-inset: 10px;
-            track-size: 6px;
-            thumb-size: 19px;
-            hover-thumb-size: 23px;
+            track-size: 4px;
+            thumb-size: 15px;
+            hover-thumb-size: 19px;
             track-color: Theme.primary-foreground;
             track-opacity: 0.3;
             buffered-color: Theme.primary-foreground.with-alpha(0.5);
@@ -1312,7 +1327,7 @@ export component PlayerPage inherits Rectangle {
             height: 40px;
             text: total-time-str;
             color: Theme.primary-foreground;
-            font-size: 17px;
+            font-size: 14px;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -1322,7 +1337,7 @@ export component PlayerPage inherits Rectangle {
             x: 32px;
             y: 88px;
             width: (is-series ? 200px : 132px) + (root.width > 900px ? 164px : 0px);
-            height: 64px;
+            height: 52px;
             spacing: 4px;
             alignment: start;
 
@@ -1355,7 +1370,7 @@ export component PlayerPage inherits Rectangle {
 
             if (root.width > 900px) : Slider {
                 width: 160px;
-                height: 64px;
+                height: 52px;
                 unit: 16px;
                 minimum: 0;
                 maximum: 2;

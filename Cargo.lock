@@ -658,7 +658,6 @@ dependencies = [
 [[package]]
 name = "async-rar"
 version = "0.1.8"
-source = "git+https://github.com/stremio-native/stream-server.git?rev=f585ab6eda9b1411034548c131bb0dc30c6f5f9e#f585ab6eda9b1411034548c131bb0dc30c6f5f9e"
 dependencies = [
  "autocxx",
  "autocxx-build",
@@ -683,7 +682,6 @@ dependencies = [
 [[package]]
 name = "async-sevenz"
 version = "0.1.8"
-source = "git+https://github.com/stremio-native/stream-server.git?rev=f585ab6eda9b1411034548c131bb0dc30c6f5f9e#f585ab6eda9b1411034548c131bb0dc30c6f5f9e"
 dependencies = [
  "autocxx",
  "autocxx-build",
@@ -2981,7 +2979,6 @@ checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
 [[package]]
 name = "enginefs"
 version = "0.1.8"
-source = "git+https://github.com/stremio-native/stream-server.git?rev=f585ab6eda9b1411034548c131bb0dc30c6f5f9e#f585ab6eda9b1411034548c131bb0dc30c6f5f9e"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5519,6 +5516,8 @@ dependencies = [
  "dbus-secret-service",
  "log",
  "openssl",
+ "security-framework 2.11.1",
+ "security-framework 3.7.0",
  "windows-sys 0.60.2",
  "zeroize",
 ]
@@ -5715,7 +5714,6 @@ dependencies = [
 [[package]]
 name = "libtorrent-sys"
 version = "0.1.8"
-source = "git+https://github.com/stremio-native/stream-server.git?rev=f585ab6eda9b1411034548c131bb0dc30c6f5f9e#f585ab6eda9b1411034548c131bb0dc30c6f5f9e"
 dependencies = [
  "cxx",
  "cxx-build",
@@ -6354,7 +6352,7 @@ dependencies = [
  "openssl-probe",
  "openssl-sys",
  "schannel",
- "security-framework",
+ "security-framework 3.7.0",
  "security-framework-sys",
  "tempfile",
 ]
@@ -8926,7 +8924,7 @@ dependencies = [
  "openssl-probe",
  "rustls-pki-types",
  "schannel",
- "security-framework",
+ "security-framework 3.7.0",
 ]
 
 [[package]]
@@ -8954,7 +8952,7 @@ dependencies = [
  "rustls-native-certs",
  "rustls-platform-verifier-android",
  "rustls-webpki",
- "security-framework",
+ "security-framework 3.7.0",
  "security-framework-sys",
  "webpki-root-certs",
  "windows-sys 0.61.2",
@@ -9105,6 +9103,19 @@ dependencies = [
  "memmap2",
  "smithay-client-toolkit 0.19.2",
  "tiny-skia 0.11.4",
+]
+
+[[package]]
+name = "security-framework"
+version = "2.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "897b2245f0b511c87893af39b033e5ca9cce68824c4d7e7630b5a1d339658d02"
+dependencies = [
+ "bitflags 2.13.1",
+ "core-foundation 0.9.4",
+ "core-foundation-sys",
+ "libc",
+ "security-framework-sys",
 ]
 
 [[package]]
@@ -9350,7 +9361,6 @@ dependencies = [
 [[package]]
 name = "server"
 version = "0.1.8"
-source = "git+https://github.com/stremio-native/stream-server.git?rev=f585ab6eda9b1411034548c131bb0dc30c6f5f9e#f585ab6eda9b1411034548c131bb0dc30c6f5f9e"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -9436,7 +9446,6 @@ dependencies = [
 [[package]]
 name = "settings-gui"
 version = "0.1.8"
-source = "git+https://github.com/stremio-native/stream-server.git?rev=f585ab6eda9b1411034548c131bb0dc30c6f5f9e#f585ab6eda9b1411034548c131bb0dc30c6f5f9e"
 dependencies = [
  "anyhow",
  "async-trait",

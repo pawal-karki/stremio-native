@@ -129,6 +129,12 @@ export component SearchPage inherits Rectangle {
                     root.catalog-visible(self.visible-catalog-index);
                 }
             }
+            // Same retry as the Board: a reset row is not recreated.
+            Timer {
+                interval: 2s;
+                running: section.loading && section.catalog-index >= 0;
+                triggered => { root.catalog-visible(section.catalog-index); }
+            }
             changed visible-catalog-index => {
                 if (self.visible-catalog-index >= 0) {
                     root.catalog-visible(self.visible-catalog-index);

@@ -133,12 +133,15 @@ export component ProfilePicker inherits Rectangle {
             wrap: word-wrap;
         }
 
-        PillButton {
-            width: 220px;
-            unit: 16px;
-            label: @tr("Continue");
-            enabled: root.selected-id != "";
-            clicked => { root.selected(root.selected-id, root.pin); }
+        HorizontalLayout {
+            alignment: center;
+            PillButton {
+                width: 220px;
+                unit: 16px;
+                label: @tr("Continue");
+                enabled: root.selected-id != "";
+                clicked => { root.selected(root.selected-id, root.pin); }
+            }
         }
     }
 }

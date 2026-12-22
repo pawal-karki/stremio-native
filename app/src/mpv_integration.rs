@@ -506,17 +506,14 @@ fn send_external_subtitles(
     // from `sync_player` and from the file-loaded handler, and only tracks whose
     // origin was registered can show their add-on name in the menu.
     record_subtitle_origins(&subtitles);
-    for subtitle in subtitles {
-        send_or_show(
-            controller,
-            PlaybackCommand::AddSubtitle {
-                url: subtitle.url,
-                title: subtitle.title,
-                language: subtitle.language,
-            },
-            ui,
-        );
+    if subtitles.is_empty() {
+        return;
     }
+    let tracks = subtitles
+        .into_iter()
+        .map(|subtitle| (subtitle.url, subtitle.title, subtitle.language))
+        .collect();
+    send_or_show(controller, PlaybackCommand::AddSubtitles(tracks), ui);
 }
 
 #[derive(Clone)]
@@ -1353,6 +1350,7 @@ impl NativePlaybackBridge {
         navigation.dispatch_and_project(ui, NavigationIntent::OpenPlayer);
         ui.set_player_title(title.into());
         ui.set_player_stream_name("Local media".into());
+        ui.set_player_dolby_label("".into());
         ui.set_player_is_series(false);
         ui.set_player_loading(true);
         ui.set_player_error("".into());
@@ -3105,7 +3103,8 @@ fn handle_event(
                         }
                     });
                 }
-            } else {
+            } else if reason != EndReason::Stopped {
+                // A stop is deliberate (Back, or replacing the file), not a failure.
                 match schedule_automatic_recovery(
                     &read_state(state_slot),
                     session,
@@ -4004,6 +4003,17 @@ fn apply_state_to_ui(
         .is_none_or(|previous| previous.cache_buffering_percent != state.cache_buffering_percent)
     {
         ui.set_player_buffering_percent(state.cache_buffering_percent as f32);
+    }
+    if previous.is_none_or(|previous| {
+        (previous.dolby_vision, previous.dolby_atmos) != (state.dolby_vision, state.dolby_atmos)
+    }) {
+        let label = match (state.dolby_vision, state.dolby_atmos) {
+            (true, true) => "DOLBY VISION  DOLBY ATMOS",
+            (true, false) => "DOLBY VISION",
+            (false, true) => "DOLBY ATMOS",
+            (false, false) => "",
+        };
+        ui.set_player_dolby_label(label.into());
     }
     if previous.is_none_or(|previous| previous.paused != is_paused) {
         ui.set_player_paused(is_paused);
