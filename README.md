@@ -11,9 +11,6 @@ This is my version of the project: it adds macOS support, a green holiday theme 
 **Pawal Karki Dholi** ([@pawal-karki](https://github.com/pawal-karki))
 
 > Every day feels like a journey to win something now days!
-
-- Company: Vetted.work
-- Location: Itahari
 - Website: [pawal.com.np](https://pawal.com.np)
 
 ## What I changed (December 2026)
