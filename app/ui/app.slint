@@ -942,6 +942,9 @@ export component MainWindow inherits Window {
     callback board-see-all-continue-watching();
     callback board-see-all-clicked(int);
     callback board-catalog-visible(int);
+    in property <int> board-hidden-count: 0;
+    callback board-hide-category(int);
+    callback board-show-hidden-categories();
     callback board-dismiss-server-warning();
     callback board-reload-server();
     callback board-open-server-settings();
@@ -1231,25 +1234,32 @@ export component MainWindow inherits Window {
             background: Theme.main-gradient;
 
             // Christmas artwork from web.stremio.com, behind every page.
-            Image {
-                source: @image-url("assets/images/christmas/texture.svg");
+            // Cached as one layer so scrolling does not redraw the four vectors.
+            Rectangle {
                 width: 100%;
                 height: 100%;
-                image-fit: cover;
-            }
-            Image {
-                source: @image-url("assets/images/christmas/scene.svg");
-                width: min(680px, parent.width * 0.34);
-                height: self.width * 420 / 680;
-                x: parent.width - self.width;
-                y: parent.height - self.height;
-            }
-            for position in [0.06, 0.70]: Image {
-                source: @image-url("assets/images/christmas/lights.svg");
-                width: parent.width * 0.19;
-                height: self.width * 116 / 480;
-                x: parent.width * position;
-                y: 0px;
+                cache-rendering-hint: true;
+
+                Image {
+                    source: @image-url("assets/images/christmas/texture.svg");
+                    width: 100%;
+                    height: 100%;
+                    image-fit: cover;
+                }
+                Image {
+                    source: @image-url("assets/images/christmas/scene.svg");
+                    width: min(680px, parent.width * 0.34);
+                    height: self.width * 420 / 680;
+                    x: parent.width - self.width;
+                    y: parent.height - self.height;
+                }
+                for position in [0.06, 0.70]: Image {
+                    source: @image-url("assets/images/christmas/lights.svg");
+                    width: parent.width * 0.19;
+                    height: self.width * 116 / 480;
+                    x: parent.width * position;
+                    y: 0px;
+                }
             }
 
             Rectangle {
@@ -1739,6 +1749,9 @@ export component MainWindow inherits Window {
                         }
                         see-all-clicked(index) => { board-see-all-clicked(index); }
                         catalog-visible(index) => { board-catalog-visible(index); }
+                        hidden-count: root.board-hidden-count;
+                        hide-category(index) => { board-hide-category(index); }
+                        show-hidden-categories => { board-show-hidden-categories(); }
                         dismiss-server-warning => { board-dismiss-server-warning(); }
                         reload-server => { board-reload-server(); }
                         open-server-settings => { board-open-server-settings(); }
@@ -2657,7 +2670,7 @@ export component MainWindow inherits Window {
             height: 100%;
             z: 2050;
             unit: root.ui-unit;
-            open: root.event-modal-open;
+            open: false; // promo/holiday popup disabled
             event-id: root.event-modal-id;
             title: root.event-modal-title;
             message: root.event-modal-message;

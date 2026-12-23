@@ -50,7 +50,10 @@ export component ProfilePicker inherits Rectangle {
 
         ListView {
             width: parent.width;
-            vertical-stretch: 1;
+            // Explicit height: the centred layout ignores vertical-stretch and
+            // gave the list less than one row.
+            height: min(root.profiles.length * 76px,
+                max(76px, min(620px, root.height - 64px) - 300px));
             viewport-width: self.width;
             for profile in root.profiles : ButtonSurface {
                 width: parent.width;

@@ -182,7 +182,8 @@ impl ConstantDeceleration {
             }
         } else if start_value < limit_value.as_ref().get() {
             data.deceleration = f32::abs(data.deceleration);
-            assert!(initial_velocity >= 0.); // Makes no sense yet that the velocity goes into the other direction
+            // STREMIO-NATIVE PATCH: no assert. A release while overscrolled can point
+            // away from the limit; head back to it, as the branch below does.
             initial_velocity = f32::abs(initial_velocity);
             Direction::Increasing
         } else {

@@ -34,5 +34,6 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>LSEnvironment</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
 </dict></plist>
 PLIST
-codesign --force --sign - "$app"
+# Set CODESIGN_IDENTITY to a real certificate so Keychain stops asking after each rebuild.
+codesign --force --sign "${CODESIGN_IDENTITY:--}" "$app"
 echo "$app"

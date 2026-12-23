@@ -246,7 +246,10 @@ mod macos {
                     )
             };
             if !added {
-                tracing::warn!(?selector, "could not add a macOS application delegate method");
+                tracing::warn!(
+                    ?selector,
+                    "could not add a macOS application delegate method"
+                );
             }
         };
         add(

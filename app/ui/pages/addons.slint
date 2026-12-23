@@ -50,7 +50,7 @@ component AddonCard inherits Rectangle {
     property <length> actions-width: 17 * root.unit;
     property <length> drag-gutter: root.draggable ? 2 * root.unit : 0px;
 
-    height: 11 * root.unit;
+    height: 12 * root.unit;
     border-radius: 0.75 * root.unit;
     border-width: 0.15 * root.unit;
     border-color: root.drag-active ? Theme.accent
@@ -132,6 +132,9 @@ component AddonCard inherits Rectangle {
 
         Text {
             text: root.addon.description;
+            // Fixed three lines: a layout ignores max-height here and the
+            // text spilled out of the card.
+            height: 3.8 * root.unit;
             color: Theme.text-primary;
             opacity: 0.7;
             font-size: root.unit;
@@ -348,7 +351,7 @@ export component AddonsPage inherits Rectangle {
 
     function update-addon-drag(pointer-y: length, list-y: length, viewport-y: length) {
         let candidate = floor(
-            (pointer-y - list-y - viewport-y) / (12.5 * root.unit)
+            (pointer-y - list-y - viewport-y) / (13.5 * root.unit)
         );
         if (candidate >= 0
                 && candidate < root.addons.length
@@ -541,7 +544,7 @@ export component AddonsPage inherits Rectangle {
                             || (root.active-type == "Anime" && item.supports-anime)
                             || (root.active-type == "TV Channel" && item.supports-tv));
                 width: parent.width;
-                height: self.matches-filter ? 12.5 * root.unit : 0px;
+                height: self.matches-filter ? 13.5 * root.unit : 0px;
                 clip: true;
                 background: transparent;
 
@@ -555,7 +558,7 @@ export component AddonsPage inherits Rectangle {
                     visible: parent.matches-filter;
                     x: 1.5 * root.unit;
                     width: max(0px, parent.width - 3 * root.unit);
-                    height: 11 * root.unit;
+                    height: 12 * root.unit;
                     unit: root.unit;
                     addon: item;
                     draggable: root.addon-reorder-enabled && item.is-installed;

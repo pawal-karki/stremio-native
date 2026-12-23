@@ -102,6 +102,7 @@ default = [
     "in-process",
 ]
 in-process = ["core-env/in-process", "server-connector/in-process"]
+local-credentials = ["credential-store/local-file"]
 plugins = ["dep:mlua"]
 profiling = ["hotpath/hotpath", "hotpath/hotpath-alloc", "hotpath/tokio", "hotpath/reqwest-0-12"]
 

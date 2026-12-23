@@ -7,6 +7,7 @@ export component StreamRow inherits Rectangle {
     in property <length> unit: 16px;
     in property <string> name;
     in property <string> description;
+    in property <string> size-label: "";
     in property <string> score-label: "";
     in property <string> score-details: "";
     in property <bool> filtered: false;
@@ -23,7 +24,7 @@ export component StreamRow inherits Rectangle {
     background: root.selected || area.has-hover ? Theme.overlay-hover : Theme.overlay.with-alpha(0.04);
 
     accessible-role: button;
-    accessible-label: root.name + " " + root.description + " " + root.score-details;
+    accessible-label: root.name + " " + root.description + " " + root.size-label + " " + root.score-details;
     accessible-action-default => { root.play(); }
 
     area := TouchArea {
@@ -121,11 +122,23 @@ export component StreamRow inherits Rectangle {
 
         // One fixed slot: play replaces the score, so text never reflows on hover.
         Rectangle {
-            width: 3 * root.unit;
+            width: 4.5 * root.unit;
+
+            // Always visible: the size inside the description can be elided.
+            Text {
+                y: parent.height - self.height - 0.6 * root.unit;
+                width: parent.width;
+                text: root.size-label;
+                color: Theme.text-primary;
+                opacity: 0.75;
+                font-size: 0.75 * root.unit;
+                horizontal-alignment: center;
+            }
 
             if (root.score-label != "" && !(root.selected || area.has-hover)) : Rectangle {
+                x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                width: parent.width;
+                width: 3 * root.unit;
                 height: 1.8 * root.unit;
                 border-radius: self.height / 2;
                 background: root.filtered
@@ -145,6 +158,7 @@ export component StreamRow inherits Rectangle {
             }
 
             if (root.selected || area.has-hover) : Rectangle {
+                x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 width: 3 * root.unit;
                 height: 3 * root.unit;

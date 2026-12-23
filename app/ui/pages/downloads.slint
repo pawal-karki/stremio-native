@@ -135,30 +135,35 @@ export component DownloadsPage inherits Rectangle {
 
                             if (item.can-pause) : PillButton {
                                 width: 7.5 * root.unit;
+                                height: 2.4 * root.unit;
                                 unit: root.unit;
                                 label: @tr("PAUSE" => "Pause");
                                 clicked => { root.pause(item.id); }
                             }
                             if (item.can-resume) : PillButton {
                                 width: 7.5 * root.unit;
+                                height: 2.4 * root.unit;
                                 unit: root.unit;
                                 label: @tr("RESUME" => "Resume");
                                 clicked => { root.resume(item.id); }
                             }
                             if (item.can-play) : PillButton {
                                 width: 6.5 * root.unit;
+                                height: 2.4 * root.unit;
                                 unit: root.unit;
                                 label: @tr("CTX_PLAY" => "Play");
                                 clicked => { root.play(item.id); }
                             }
                             PillButton {
                                 width: 7.5 * root.unit;
+                                height: 2.4 * root.unit;
                                 unit: root.unit;
                                 label: @tr("REVEAL" => "Reveal");
                                 clicked => { root.reveal(item.id); }
                             }
                             if (item.can-cancel) : PillButton {
                                 width: 7.5 * root.unit;
+                                height: 2.4 * root.unit;
                                 unit: root.unit;
                                 label: @tr("CANCEL" => "Cancel");
                                 outlined: true;
@@ -166,6 +171,7 @@ export component DownloadsPage inherits Rectangle {
                             }
                             if (item.can-delete) : PillButton {
                                 width: 7.5 * root.unit;
+                                height: 2.4 * root.unit;
                                 unit: root.unit;
                                 label: @tr("DELETE" => "Delete");
                                 outlined: true;

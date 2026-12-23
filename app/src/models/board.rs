@@ -7,7 +7,8 @@ use crate::models::{
 use crate::{AppModel, MainWindow, NavigationController};
 use crate::{BoardSection, MediaCardItem};
 use core_env::DesktopEnv;
-use slint::{ComponentHandle, Model};
+use slint::{ComponentHandle, Model, VecModel};
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, OnceLock};
 
 static SECTION_FINGERPRINTS: OnceLock<Mutex<Vec<SyncFingerprint>>> = OnceLock::new();
@@ -26,6 +27,32 @@ use url::Url;
 
 static LAST_SYNC_STATE: OnceLock<Mutex<Option<SyncFingerprint>>> = OnceLock::new();
 
+/// Board rows the user hid, as `addon_base|type|catalog_id`.
+static HIDDEN_ROWS: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+const HIDDEN_ROWS_SETTING: &str = "board_hidden_rows";
+
+fn hidden_rows() -> std::sync::MutexGuard<'static, BTreeSet<String>> {
+    HIDDEN_ROWS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn row_key(section: &BoardSection) -> String {
+    format!(
+        "{}|{}|{}",
+        section.addon_base, section.r_type, section.catalog_id
+    )
+}
+
+fn save_hidden_rows() {
+    let value = hidden_rows().iter().cloned().collect::<Vec<_>>().join("\n");
+    tokio::spawn(async move {
+        if let Err(error) = crate::db::set_setting(HIDDEN_ROWS_SETTING, &value).await {
+            tracing::warn!(%error, "failed to save hidden board rows");
+        }
+    });
+}
+
 pub fn setup(
     ui: &MainWindow,
     runtime: &Arc<Runtime<DesktopEnv, AppModel>>,
@@ -33,6 +60,61 @@ pub fn setup(
 ) {
     let ui_weak = ui.as_weak();
     let catalog_loader = spawn_catalog_visibility_loader(runtime, CatalogScope::Board);
+
+    // ponytail: hidden rows are shared by all local profiles.
+    tokio::spawn({
+        let ui_weak = ui_weak.clone();
+        let runtime = runtime.clone();
+        async move {
+            if let Ok(Some(value)) = crate::db::get_setting(HIDDEN_ROWS_SETTING).await {
+                hidden_rows().extend(value.lines().map(str::to_owned));
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| resync(&ui, &runtime));
+            }
+        }
+    });
+
+    ui.on_board_hide_category({
+        let ui_weak = ui_weak.clone();
+        move |catalog_index| {
+            let Some(ui) = ui_weak.upgrade() else {
+                return;
+            };
+            let sections = ui.get_board_sections();
+            let Some(rows) = sections.as_any().downcast_ref::<VecModel<BoardSection>>() else {
+                return;
+            };
+            let found = (0..rows.row_count()).find_map(|row| {
+                let section = rows.row_data(row)?;
+                (section.catalog_index == catalog_index).then(|| (row, row_key(&section)))
+            });
+            let Some((row, key)) = found else {
+                return;
+            };
+            hidden_rows().insert(key);
+            // Remove in place so the list keeps its scroll position.
+            if let Some(fingerprints) = SECTION_FINGERPRINTS.get()
+                && let Ok(mut fingerprints) = fingerprints.lock()
+                && row < fingerprints.len()
+            {
+                fingerprints.remove(row);
+            }
+            rows.remove(row);
+            ui.set_board_hidden_count(hidden_rows().len() as i32);
+            save_hidden_rows();
+        }
+    });
+
+    ui.on_board_show_hidden_categories({
+        let ui_weak = ui_weak.clone();
+        let runtime = runtime.clone();
+        move || {
+            hidden_rows().clear();
+            save_hidden_rows();
+            if let Some(ui) = ui_weak.upgrade() {
+                resync(&ui, &runtime);
+            }
+        }
+    });
 
     ui.on_board_catalog_visible(move |index| {
         queue_visible_catalog(&catalog_loader, index);
@@ -219,6 +301,32 @@ pub fn setup(
 
 #[tracing::instrument(skip_all)]
 #[cfg_attr(feature = "profiling", hotpath::measure)]
+/// Rebuild the Board after the hidden set changed.
+fn resync(ui: &MainWindow, runtime: &Arc<Runtime<DesktopEnv, AppModel>>) {
+    if let Some(state) = LAST_SYNC_STATE.get()
+        && let Ok(mut state) = state.lock()
+    {
+        *state = None;
+    }
+    let snapshot = runtime.model().ok().map(|model| {
+        (
+            model.continue_watching_preview.clone(),
+            model.board.clone(),
+            model.ctx.profile.addons.clone(),
+        )
+    });
+    if let Some((continue_watching, board, addons)) = snapshot {
+        sync(
+            ui,
+            &continue_watching,
+            &board,
+            &addons,
+            &ui.as_weak(),
+            runtime,
+        );
+    }
+}
+
 pub fn sync(
     ui: &MainWindow,
     continue_watching: &ContinueWatchingPreview,
@@ -362,11 +470,15 @@ pub fn sync(
                 .copied()
                 .unwrap_or(page.request.path.id.as_str());
             if let Some(section) = project_catalog_section(catalog_index, catalog, catalog_name) {
-                board_sections.push(section);
+                if !hidden_rows().contains(&row_key(&section)) {
+                    board_sections.push(section);
+                }
             }
         }
         board_sections
     };
+
+    ui.set_board_hidden_count(hidden_rows().len() as i32);
 
     // Update rows in-place when the section count is stable so the ListView
     // keeps its current viewport-y. A full model replacement resets scroll

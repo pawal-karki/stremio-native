@@ -4,9 +4,16 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-only"
 
+[features]
+# Unencrypted files instead of the OS vault. For unsigned local macOS builds only.
+local-file = []
+
 [dependencies]
 async-trait.workspace = true
 keyring.workspace = true
 serde = { workspace = true, features = ["derive"] }
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "sync"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }

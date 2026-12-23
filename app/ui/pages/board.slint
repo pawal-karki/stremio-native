@@ -93,6 +93,9 @@ export component BoardPage inherits Rectangle {
     callback see-all-continue-watching;
     callback see-all-clicked(int);
     callback catalog-visible(int);
+    in property <int> hidden-count: 0;
+    callback hide-category(int);
+    callback show-hidden-categories();
     callback poster-requested(string);
     callback dismiss-server-warning;
     callback reload-server;
@@ -171,6 +174,8 @@ export component BoardPage inherits Rectangle {
                 loading: section.loading;
                 message: section.error-message;
                 show-see-all: true;
+                show-hide: !section.is-continue-watching;
+                hide-requested => { root.hide-category(section.catalog-index); }
                 card-width: root.card-width;
                 card-height: section-card-height;
                 items: section.items;
@@ -211,6 +216,18 @@ export component BoardPage inherits Rectangle {
                 poster-requested(url) => { root.poster-requested(url); }
             }
         }
+    }
+
+    if (root.hidden-count > 0 && !root.show-server-warning) : PillButton {
+        x: parent.width - self.width - 2 * root.unit;
+        y: parent.height - self.height - root.unit;
+        width: 14 * root.unit;
+        height: 3 * root.unit;
+        unit: root.unit;
+        label: @tr("Show hidden ({})", root.hidden-count);
+        surface-color: Theme.background;
+        hover-color: Theme.overlay-hover;
+        clicked => { root.show-hidden-categories(); }
     }
 
     if (root.show-server-warning) : StreamingServerWarning {

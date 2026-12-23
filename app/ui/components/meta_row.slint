@@ -62,6 +62,8 @@ export component MetaRow inherits Rectangle {
     in property <bool> show-edge-fades: false;
     in-out property <length> content-scroll-offset: 0px;
     callback see-all-requested;
+    in property <bool> show-hide: false;
+    callback hide-requested;
 
     height: 3 * root.unit + root.content-height;
     background: transparent;
@@ -78,7 +80,8 @@ export component MetaRow inherits Rectangle {
             x: root.unit;
             y: 0px;
             width: parent.width - 2 * root.unit
-                - (root.show-see-all ? 12 * root.unit : 0px);
+                - (root.show-see-all ? 12 * root.unit : 0px)
+                - (root.show-hide ? 6 * root.unit : 0px);
             height: parent.height;
             text: root.title;
             color: Theme.primary-foreground;
@@ -96,6 +99,26 @@ export component MetaRow inherits Rectangle {
             unit: root.unit;
             label: root.see-all-label;
             clicked => { root.see-all-requested(); }
+        }
+
+        if (root.show-hide) : ButtonSurface {
+            x: parent.width - self.width - 10 * root.unit;
+            y: (parent.height - self.height) / 2;
+            width: 5 * root.unit;
+            height: 2.5 * root.unit;
+            border-radius: self.height / 2;
+            background: self.has-hover || self.has-focus ? Theme.overlay-color : transparent;
+            opacity: self.has-hover || self.has-focus ? 1 : 0.45;
+            accessible-name: @tr("Hide this category");
+            clicked => { root.hide-requested(); }
+
+            Text {
+                text: @tr("Hide");
+                color: Theme.primary-foreground;
+                font-size: root.unit;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
     }
 

@@ -1,6 +1,8 @@
 # <img src="app/ui/assets/images/app_logo.png" width="40" align="center" alt="" /> Stremio Native, by Pawal
 
-A desktop client for Stremio written in Rust with a [Slint](https://slint.dev/) interface. This is my working copy, with macOS support and interface fixes.
+A native desktop app for browsing and watching your Stremio library. It is written in Rust, draws its interface with [Slint](https://slint.dev/) instead of a web view, and plays video through mpv.
+
+This is my version of the project: it adds macOS support, a green holiday theme and a set of interface fixes.
 
 ![Stremio Native interface](app/assets/preview.png)
 
@@ -24,6 +26,12 @@ A desktop client for Stremio written in Rust with a [Slint](https://slint.dev/) 
 - Settings shows one sidebar section at a time, with separate Subtitles and Audio pages
 - Centred player and back button icons, and a clearer stream source list
 - Delete in Downloads removes the item and its file
+- Long downloads no longer time out, pause and cancel work on stuck items, and Reveal opens Finder
+- Board categories can be hidden and restored
+- Stream sources show their file size
+- Fixed a crash when scrolling past the end of a list with a touchpad
+- Hardware video decoding and ⌘M on macOS
+- Holiday and promo pop-ups are turned off
 
 ## Build on macOS
 

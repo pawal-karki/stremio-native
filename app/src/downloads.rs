@@ -12,7 +12,7 @@ use credential_store::{CredentialError, CredentialRef, CredentialStore, SecretKi
 use futures::StreamExt;
 use reqwest::{Client, StatusCode, header::RANGE};
 use serde::{Deserialize, Serialize};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use tokio::{
     io::AsyncWriteExt,
     sync::{Mutex, Semaphore, watch},
@@ -250,7 +250,15 @@ pub fn setup_ui_callbacks(
                                 .map(Path::to_path_buf)
                                 .unwrap_or(job.destination)
                         };
-                        if let Err(error) = open::that_detached(target) {
+                        #[cfg(target_os = "macos")]
+                        let opened = std::process::Command::new("open")
+                            .arg("-R")
+                            .arg(&target)
+                            .spawn()
+                            .map(drop);
+                        #[cfg(not(target_os = "macos"))]
+                        let opened = open::that_detached(target);
+                        if let Err(error) = opened {
                             set_downloads_error(&weak, error.to_string());
                         }
                     }
@@ -482,7 +490,19 @@ pub async fn project_active_profile(ui_weak: slint::Weak<crate::MainWindow>) {
     };
     let _ = slint::invoke_from_event_loop(move || {
         if let Some(ui) = ui_weak.upgrade() {
-            ui.set_download_items(slint::ModelRc::new(slint::VecModel::from(items)));
+            let current = ui.get_download_items();
+            let same_rows = current.row_count() == items.len()
+                && items
+                    .iter()
+                    .enumerate()
+                    .all(|(row, item)| current.row_data(row).is_some_and(|old| old.id == item.id));
+            if same_rows {
+                for (row, item) in items.into_iter().enumerate() {
+                    current.set_row_data(row, item);
+                }
+            } else {
+                ui.set_download_items(slint::ModelRc::new(slint::VecModel::from(items)));
+            }
             ui.set_downloads_error(error.unwrap_or_default().into());
             ui.set_downloads_loading(false);
         }
@@ -493,7 +513,7 @@ impl DownloadManager {
     pub fn new(credentials: Arc<dyn CredentialStore>, concurrency: usize) -> Self {
         let client = Client::builder()
             .connect_timeout(Duration::from_secs(15))
-            .timeout(Duration::from_secs(30))
+            .read_timeout(Duration::from_secs(30))
             .user_agent("Stremio-Native/1")
             .build()
             .unwrap_or_default();
@@ -660,7 +680,11 @@ impl DownloadManager {
         let manager = self.clone();
         let job_id = job.id.clone();
         let task = tokio::spawn(async move {
-            let result = manager.run_job(&job, task_cancellation.clone()).await;
+            // A queued or stalled job never reaches run_job's per-chunk check.
+            let result = tokio::select! {
+                result = manager.run_job(&job, task_cancellation.clone()) => result,
+                () = task_cancellation.cancelled() => return,
+            };
             if task_cancellation.is_cancelled() {
                 return;
             }
@@ -958,8 +982,12 @@ fn sanitize_filename(value: &str) -> String {
 }
 
 async fn collision_safe_path(directory: &Path, filename: &str) -> PathBuf {
+    async fn free(path: &Path) -> bool {
+        !tokio::fs::try_exists(path).await.unwrap_or(true)
+            && !tokio::fs::try_exists(part_path(path)).await.unwrap_or(true)
+    }
     let path = directory.join(filename);
-    if !tokio::fs::try_exists(&path).await.unwrap_or(true) {
+    if free(&path).await {
         return path;
     }
     let name = Path::new(filename)
@@ -974,7 +1002,7 @@ async fn collision_safe_path(directory: &Path, filename: &str) -> PathBuf {
             Some(extension) => directory.join(format!("{name} ({suffix}).{extension}")),
             None => directory.join(format!("{name} ({suffix})")),
         };
-        if !tokio::fs::try_exists(&candidate).await.unwrap_or(true) {
+        if free(&candidate).await {
             return candidate;
         }
     }

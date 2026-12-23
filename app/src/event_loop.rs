@@ -47,6 +47,7 @@ pub(crate) fn project_stream_selection_views(
                 id: link.id.into(),
                 name: link.name.into(),
                 description: link.description.into(),
+                size_label: link.size_label.into(),
                 provider: link.provider.into(),
                 thumbnail: link
                     .thumbnail

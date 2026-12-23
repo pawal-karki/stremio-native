@@ -167,6 +167,93 @@ fn map_keyring_error(error: keyring::Error) -> CredentialError {
     }
 }
 
+/// Secrets as owner-only files, so a rebuilt ad-hoc signed app does not set off
+/// Keychain prompts. Anything running as this user can read them.
+///
+/// A secret not yet on disk is copied from the OS vault the first time.
+#[cfg(all(unix, feature = "local-file"))]
+#[derive(Clone)]
+pub struct LocalCredentialStore {
+    directory: std::path::PathBuf,
+    vault: PlatformCredentialStore,
+}
+
+#[cfg(all(unix, feature = "local-file"))]
+impl LocalCredentialStore {
+    pub fn new(directory: std::path::PathBuf) -> Self {
+        Self {
+            directory,
+            vault: PlatformCredentialStore::default(),
+        }
+    }
+
+    fn path(&self, reference: &CredentialRef) -> std::path::PathBuf {
+        // '%' is not a legal reference byte, so names cannot collide.
+        self.directory
+            .join(format!("c-{}", reference.expose_id().replace('/', "%")))
+    }
+
+    fn write(&self, reference: &CredentialRef, value: &[u8]) -> std::io::Result<()> {
+        use std::io::Write as _;
+        use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&self.directory)?;
+        let path = self.path(reference);
+        // '~' is not a legal reference byte either.
+        let mut temporary = path.clone().into_os_string();
+        temporary.push("~");
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(&temporary)?
+            .write_all(value)?;
+        std::fs::rename(temporary, path)
+    }
+}
+
+#[cfg(all(unix, feature = "local-file"))]
+#[async_trait]
+impl CredentialStore for LocalCredentialStore {
+    async fn put(
+        &self,
+        reference: &CredentialRef,
+        _kind: SecretKind,
+        value: SecretValue,
+    ) -> Result<(), CredentialError> {
+        self.write(reference, value.expose())
+            .map_err(|_| CredentialError::OperationFailed)
+    }
+
+    async fn get(&self, reference: &CredentialRef) -> Result<SecretValue, CredentialError> {
+        match std::fs::read(self.path(reference)) {
+            Ok(bytes) => Ok(SecretValue::new(bytes)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                let value = self.vault.get(reference).await?;
+                self.write(reference, value.expose())
+                    .map_err(|_| CredentialError::OperationFailed)?;
+                Ok(value)
+            }
+            Err(_) => Err(CredentialError::OperationFailed),
+        }
+    }
+
+    async fn delete(&self, reference: &CredentialRef) -> Result<(), CredentialError> {
+        // The vault copy goes too, or the next read would bring it back.
+        self.vault.delete(reference).await?;
+        match std::fs::remove_file(self.path(reference)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                Err(CredentialError::OperationFailed)
+            }
+            _ => Ok(()),
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct MemoryCredentialStore {
     entries: Arc<Mutex<MemoryEntries>>,
@@ -242,6 +329,36 @@ mod tests {
         );
         store.delete(&reference).await.expect("delete secret");
         assert_eq!(store.get(&reference).await, Err(CredentialError::Missing));
+    }
+
+    #[cfg(all(unix, feature = "local-file"))]
+    #[tokio::test]
+    async fn local_store_round_trip_is_owner_only() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let directory =
+            std::env::temp_dir().join(format!("credential-store-test-{}", std::process::id()));
+        let store = LocalCredentialStore::new(directory.clone());
+        let reference = CredentialRef::stremio_auth("owner").expect("valid reference");
+        store
+            .put(
+                &reference,
+                SecretKind::StremioAuth,
+                SecretValue::new(b"canary".to_vec()),
+            )
+            .await
+            .expect("store secret");
+
+        assert_eq!(
+            store.get(&reference).await.expect("read secret").expose(),
+            b"canary"
+        );
+        let mode = std::fs::metadata(store.path(&reference))
+            .expect("secret file")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600);
+        std::fs::remove_dir_all(directory).expect("clean up");
     }
 
     #[test]

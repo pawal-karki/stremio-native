@@ -364,8 +364,13 @@ async fn finish_startup(
     let ui_weak = ui.as_weak();
 
     lock_handler::init_db_with_lock_handling(paths::get().database()).await?;
+    #[cfg(not(feature = "local-credentials"))]
     let credential_store: Arc<dyn credential_store::CredentialStore> =
         Arc::new(credential_store::PlatformCredentialStore::default());
+    #[cfg(feature = "local-credentials")]
+    let credential_store: Arc<dyn credential_store::CredentialStore> = Arc::new(
+        credential_store::LocalCredentialStore::new(paths::get().root().join("credentials")),
+    );
     core_env::install_credential_store(credential_store.clone());
     secure_settings::install(credential_store.clone());
     integrations::install(credential_store.clone());

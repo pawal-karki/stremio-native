@@ -91,7 +91,6 @@ impl KeyChord {
             ..Self::new(key)
         }
     }
-
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -266,7 +265,7 @@ fn is_reserved(chord: &KeyChord) -> bool {
         || (chord.meta && chord.key.eq_ignore_ascii_case("q"))
         || (cfg!(target_os = "macos")
             && chord.meta
-            && matches!(chord.key.as_str(), "w" | "h" | "f" | ","))
+            && matches!(chord.key.as_str(), "w" | "h" | "m" | "f" | ","))
         || (chord.ctrl && chord.alt && chord.key.eq_ignore_ascii_case("delete"))
 }
 
@@ -852,13 +851,27 @@ fn format_chord(chord: &KeyChord) -> String {
         parts.push("Ctrl".to_owned());
     }
     if chord.alt {
-        parts.push(if cfg!(target_os = "macos") { "Option" } else { "Alt" }.to_owned());
+        parts.push(
+            if cfg!(target_os = "macos") {
+                "Option"
+            } else {
+                "Alt"
+            }
+            .to_owned(),
+        );
     }
     if chord.shift {
         parts.push("Shift".to_owned());
     }
     if chord.meta {
-        parts.push(if cfg!(target_os = "macos") { "Cmd" } else { "Meta" }.to_owned());
+        parts.push(
+            if cfg!(target_os = "macos") {
+                "Cmd"
+            } else {
+                "Meta"
+            }
+            .to_owned(),
+        );
     }
     parts.push(match chord.key.as_str() {
         "arrow-left" => "Left".to_owned(),
@@ -964,7 +977,7 @@ fn handle_media_key(ui: &MainWindow, event: &winit::event::KeyEvent) -> bool {
     true
 }
 
-/// Cmd+W, Cmd+, and Cmd+F. Cmd+Q and Cmd+H come from winit's default app menu.
+/// Cmd+W, Cmd+M, Cmd+, and Cmd+F. Cmd+Q and Cmd+H come from winit's default app menu.
 fn handle_mac_command(
     ui: &MainWindow,
     modifiers: winit::keyboard::ModifiersState,
@@ -974,6 +987,7 @@ fn handle_mac_command(
         return false;
     }
     match normalized_key(key).as_deref() {
+        Some("m") => ui.window().set_minimized(true),
         // Same path as the red close button, so quit-on-close and PiP apply.
         Some("w") => ui
             .window()

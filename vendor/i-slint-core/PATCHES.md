@@ -69,6 +69,13 @@ their only caller and are marked `#[expect(dead_code)]` rather than deleted, to
 keep the re-vendor diff clean. `ConstantDeceleration` itself is still live: it
 drives the fling after a touchpad or drag release.
 
+## `ConstantDeceleration` no longer panics on an outward fling
+
+`animations/physics_simulation.rs` asserted `initial_velocity >= 0` when the
+start was below the limit. A touchpad release while overscrolled broke that and
+took the app down. The velocity is already forced to point at the limit on the
+next line.
+
 ## Re-vendoring a new Slint release
 
 1. Bump the `slint` / `slint-build` versions in the root `Cargo.toml` and build

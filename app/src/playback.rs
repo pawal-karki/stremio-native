@@ -44,6 +44,7 @@ pub struct StreamSelectionView {
     pub id: String,
     pub name: String,
     pub description: String,
+    pub size_label: String,
     pub provider: String,
     pub thumbnail: Option<String>,
     pub progress: f32,
@@ -224,6 +225,9 @@ impl PlaybackSelections {
                     id: id.clone(),
                     name: name.clone(),
                     description: formatted_description.clone(),
+                    size_label: size_bytes
+                        .map(stream_ranking::format_size)
+                        .unwrap_or_default(),
                     thumbnail: stream.thumbnail.clone(),
                     progress: stream
                         .behavior_hints

@@ -612,7 +612,12 @@ fn hardware_decoding_option(enabled: bool) -> &'static str {
     {
         "d3d11va-copy,auto-copy"
     }
-    #[cfg(not(target_os = "windows"))]
+    // Zero-copy on macOS; auto-copy is the fallback.
+    #[cfg(target_os = "macos")]
+    {
+        "videotoolbox,auto-copy"
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         "auto-copy"
     }
@@ -1186,7 +1191,11 @@ fn observe_properties(client: &MpvClient) -> Result<(), MpvError> {
         (21, "chapter-list", FORMAT_NODE),
         (22, "video-params/primaries", FORMAT_STRING),
         (23, "video-params/gamma", FORMAT_STRING),
-        (24, "current-tracks/video/dolby-vision-profile", FORMAT_INT64),
+        (
+            24,
+            "current-tracks/video/dolby-vision-profile",
+            FORMAT_INT64,
+        ),
         (25, "current-tracks/audio/codec-profile", FORMAT_STRING),
     ];
     for (id, name, format) in properties {
@@ -1364,18 +1373,20 @@ fn handle_command(
         PlaybackCommand::SetAudioLanguage(language) => client.set_string("alang", &language),
         PlaybackCommand::SetSubtitleLanguage(language) => client.set_string("slang", &language),
         PlaybackCommand::AddSubtitles(subtitles) => {
-            subtitles.into_iter().try_for_each(|(url, title, language)| {
-                client.command_async(
-                    ADD_SUBTITLE_COMMAND_REPLY_ID,
-                    &[
-                        "sub-add",
-                        &url,
-                        "auto",
-                        &title.unwrap_or_default(),
-                        &language.unwrap_or_default(),
-                    ],
-                )
-            })
+            subtitles
+                .into_iter()
+                .try_for_each(|(url, title, language)| {
+                    client.command_async(
+                        ADD_SUBTITLE_COMMAND_REPLY_ID,
+                        &[
+                            "sub-add",
+                            &url,
+                            "auto",
+                            &title.unwrap_or_default(),
+                            &language.unwrap_or_default(),
+                        ],
+                    )
+                })
         }
         PlaybackCommand::SetSubtitleDelay(milliseconds) => {
             client.set_double("sub-delay", milliseconds as f64 / 1_000.0)
